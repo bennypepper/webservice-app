@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Student Registry</string>
+    <string name="brand_eyebrow">INFORMATICS REGISTRY</string>
+    <string name="brand_title">Student Data\nRegistry</string>
+    <string name="brand_subtitle">Ma Chung University | Web Service</string>
+    <string name="login_footer">Informatics | Ma Chung University</string>
+
+    <!-- Modes & Auth -->
+    <string name="mode_offline_demo">Offline Demo</string>
+    <string name="mode_php_server">PHP Server</string>
+    <string name="badge_demo">DEMO</string>
+    <string name="badge_server">SERVER</string>
+    <string name="demo_mode_description">Offline Demo Mode stores student records locally in Room SQLite with sample data so you can test full CRUD and photo picking without a server.</string>
+    <string name="server_url_label">Server: %1$s</string>
+    <string name="action_enter_demo">Enter Offline Demo</string>
+    <string name="action_sign_in">Sign In</string>
+    <string name="action_configure_server">Configure Server</string>
+    <string name="dialog_server_title">PHP Web Service URL</string>
+    <string name="dialog_server_hint">https://your-server.example.com/</string>
+    <string name="dialog_server_helper">Use https:// for remote servers, or http://10.0.2.2:8080/ for local Docker/PHP on Android Emulator.</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="error_invalid_server_url">Enter a valid HTTPS URL (or localhost/10.0.2.2 HTTP for local dev).</string>
+    <string name="server_url_saved">Server URL updated.</string>
+
+    <string name="hint_username">Username</string>
+    <string name="hint_password">Password</string>
+    <string name="error_login_required">Username and password are required.</string>
+    <string name="msg_login_success">Signed in successfully.</string>
+    <string name="msg_demo_started">Offline Demo Mode active.</string>
+    <string name="msg_session_expired">Session expired. Please sign in again.</string>
+
+    <!-- Main Directory -->
+    <string name="main_title">Students</string>
+    <plurals name="main_count_total">
+        <item quantity="one">%1$d student</item>
+        <item quantity="other">%1$d students</item>
+    </plurals>
+    <plurals name="main_count_filtered">
+        <item quantity="one">%1$d of %2$d student matching</item>
+        <item quantity="other">%1$d of %2$d students matching</item>
+    </plurals>
+    <string name="search_hint">Search NIM, name, major, or address</string>
+    <string name="chip_all_majors">All Majors</string>
+    <string name="empty_title_no_data">No student records yet</string>
+    <string name="empty_subtitle_no_data">Tap + to add a new student record.</string>
+    <string name="empty_title_no_match">No matching students</string>
+    <string name="empty_subtitle_no_match">Try a different search keyword or reset the major filter.</string>
+    <string name="action_clear_filters">Clear Filters</string>
+    <string name="action_retry">Retry</string>
+    <string name="dialog_logout_title">Sign Out</string>
+    <string name="dialog_logout_message">Return to the sign-in screen?</string>
+    <string name="action_sign_out">Sign Out</string>
+
+    <!-- Add / Edit Form -->
+    <string name="form_title_add">Add Student</string>
+    <string name="form_subtitle_add">NEW RECORD</string>
+    <string name="form_title_edit">Student Details</string>
+    <string name="form_subtitle_edit">UPDATE OR REMOVE</string>
+    <string name="photo_label">Student Photo (Optional)</string>
+    <string name="photo_hint">JPG, PNG, or WEBP up to 2 MB</string>
+    <string name="action_choose_photo">Choose Photo</string>
+    <string name="action_change_photo">Change Photo</string>
+    <string name="action_remove_photo">Remove</string>
+
+    <string name="hint_nim">NIM (Student ID)</string>
+    <string name="hint_name">Full Name</string>
+    <string name="hint_major">Major (Jurusan)</string>
+    <string name="hint_address">Address</string>
+
+    <string name="action_save_student">Save Student</string>
+    <string name="action_update_student">Update Student</string>
+    <string name="action_delete_student">Delete</string>
+
+    <string name="dialog_delete_title">Delete Student</string>
+    <string name="dialog_delete_message">Permanently delete %1$s (%2$s)?</string>
+    <string name="msg_student_added">Student added.</string>
+    <string name="msg_student_updated">Student updated.</string>
+    <string name="msg_student_deleted">Student deleted.</string>
+
+    <!-- Validation & Errors -->
+    <string name="error_nim_required">NIM is required.</string>
+    <string name="error_nim_invalid">NIM must be 3 to 15 characters (letters, digits, dot, underscore, or hyphen).</string>
+    <string name="error_name_required">Full name is required.</string>
+    <string name="error_name_too_long">Name must be at most 100 characters.</string>
+    <string name="error_major_required">Major is required.</string>
+    <string name="error_major_too_long">Major must be at most 100 characters.</string>
+    <string name="error_address_required">Address is required.</string>
+    <string name="error_address_too_long">Address must be at most 500 characters.</string>
+    <string name="error_duplicate_nim">This NIM is already registered.</string>
+    <string name="error_network_generic">Unable to reach server. Check the URL and network connection.</string>
+
+    <!-- Accessibility / Content Descriptions -->
+    <string name="cd_toggle_theme">Toggle light or dark mode</string>
+    <string name="cd_server_settings">Configure server URL</string>
+    <string name="cd_logout">Sign out</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_add_student">Add student</string>
+    <string name="cd_clear_search">Clear search query</string>
+    <string name="cd_search_icon">Search</string>
+    <string name="cd_student_photo">Student profile photo</string>
+    <string name="cd_open_student">Open student details</string>
+    <string name="cd_empty_state">Empty directory illustration</string>
+
+    <!-- Major suggestions -->
+    <string-array name="major_suggestions">
+        <item>Teknik Informatika</item>
+        <item>Sistem Informasi</item>
+        <item>Desain Komunikasi Visual</item>
+        <item>Teknik Industri</item>
+        <item>Manajemen</item>
+        <item>Akuntansi</item>
+        <item>Farmasi</item>
+    </string-array>
+</resources>

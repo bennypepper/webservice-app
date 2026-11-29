@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Academic Index Card + Gold Crest Accent -->
+    <path
+        android:fillColor="#FAF7F1"
+        android:pathData="M30,32h48c3.31,0 6,2.69 6,6v32c0,3.31 -2.69,6 -6,6H30c-3.31,0 -6,-2.69 -6,-6V38c0,-3.31 2.69,-6 6,-6z" />
+    <path
+        android:fillColor="#C6973B"
+        android:pathData="M24,38c0,-3.31 2.69,-6 6,-6h48c3.31,0 6,2.69 6,6v5H24v-5z" />
+    <path
+        android:fillColor="#1E3D2B"
+        android:pathData="M36,52a6,6 0,1 1,0 12a6,6 0,1 1,0 -12z" />
+    <path
+        android:fillColor="#1E3D2B"
+        android:pathData="M48,51h26v4H48zM48,59h18v3.5H48zM48,66h12v3H48z" />
+</vector>

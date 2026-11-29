@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.StudentRegistry" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/brand_forest</item>
+        <item name="colorOnPrimary">@color/text_on_forest</item>
+        <item name="colorPrimaryContainer">@color/badge_bg</item>
+        <item name="colorOnPrimaryContainer">@color/badge_text</item>
+        <item name="colorSecondary">@color/brand_gold</item>
+        <item name="colorOnSecondary">@color/brand_on_gold</item>
+        <item name="colorSecondaryContainer">@color/badge_bg</item>
+        <item name="colorOnSecondaryContainer">@color/badge_text</item>
+        <item name="colorSurface">@color/surface_card</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorSurfaceVariant">@color/surface_subtle</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorSurfaceContainerHighest">@color/surface_subtle</item>
+        <item name="colorOutline">@color/surface_stroke</item>
+        <item name="colorError">@color/status_danger</item>
+        <item name="android:colorBackground">@color/surface_canvas</item>
+        <item name="android:windowBackground">@color/surface_canvas</item>
+    </style>
+
+    <style name="Widget.StudentRegistry.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/surface_card</item>
+        <item name="boxStrokeColor">@color/selector_input_stroke</item>
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="hintTextColor">@color/text_secondary</item>
+    </style>
+
+    <style name="Widget.StudentRegistry.ExposedDropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="boxBackgroundColor">@color/surface_card</item>
+        <item name="boxStrokeColor">@color/selector_input_stroke</item>
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="hintTextColor">@color/text_secondary</item>
+    </style>
+</resources>
