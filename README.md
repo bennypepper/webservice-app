@@ -1,105 +1,115 @@
-# Student CRUD Android Application (Web Service)
-## Web Service Final Project | Informatics | Ma Chung University
+# Student Registry (Android CRUD + PHP Web Service)
 
-An Android native mobile application connected to a PHP Web Service to perform CRUD (Create, Read, Update, Delete) operations on student data stored in a MySQL database (hosted on ByetHost).
+An Android native Kotlin MVVM student directory application paired with a hardened PHP 8.2 + MySQL/SQLite REST Web Service and Admin Web Panel, originally built for the Web Service Final Project (Informatics, Ma Chung University) and modernized to `v2.0.0`.
 
----
+## Highlights
 
-## 👥 Team Members 
+- **Modern Android App (`android/`):** Kotlin 2.1, MVVM (`ViewModel` + `StateFlow`), ViewBinding, Room SQLite, Retrofit 2.11 + OkHttp 4.12, Glide 4.16, R8 release shrinking, `compileSdk/targetSdk 35`, `minSdk 24` (full Android 10+ compatibility), zero Lint errors/warnings.
+- **Built-in Offline Demo Mode:** Install the APK and explore full CRUD, real-time search, major filter chips, and permissionless photo picking (`PickVisualMedia`) immediately with pre-seeded Informatics records persisted locally in Room SQLite, with zero server setup required.
+- **Self-Hostable PHP Server Mode:** Switch to `PHP Server` mode inside the app, configure any HTTPS backend URL (or local Docker/emulator `http://10.0.2.2:8080/`), and authenticate with Bearer tokens.
+- **Academic Index-Card UI (Light & Dark Mode):** Deep Forest Green, Warm Paper, and Antique Gold design system across both Android and the PHP Admin Web Panel, with full Light/Dark mode switching and edge-to-edge `WindowInsets`.
+- **Hardened PHP Web Service (`php-code/`):**
+  - 100% PDO prepared statements (immune to SQL injection).
+  - `password_hash()` / `password_verify()` bcrypt authentication (no plaintext passwords).
+  - Enforced dual authentication on every CRUD endpoint: Bearer tokens (`auth_tokens`) for Android and hardened `HttpOnly` sessions + CSRF tokens for the Web Panel.
+  - RCE-proof photo uploads: `finfo` + `getimagesize()` validation, server-mapped extensions (`jpg`/`png`/`webp`), GD re-encoding, 2 MB limit, `uploads/.htaccess` script execution block, and automatic cleanup of orphaned photos.
+  - XSS-safe Admin Web Panel (`index.php`) built strictly with DOM `textContent` APIs and CSP headers.
+
+## Project Structure
+
+```text
+webservice-app/
+├── android/                   # Buildable Kotlin MVVM Android Studio / Gradle project
+│   ├── app/src/main/          # Kotlin source, Material 3 Light/Dark layouts, vector icons, Room DB
+│   └── app/src/test/          # JUnit 4 + MockWebServer + Coroutines unit tests
+├── php-code/                  # Hardened PHP 8.2 REST Web Service & Web Admin Panel
+│   ├── bootstrap.php          # Security headers, dual auth, CSRF, validation, safe photo upload
+│   ├── koneksi.php            # PDO loader (MySQL or zero-config SQLite via env / config.local.php)
+│   ├── config.example.php     # Safe local configuration template
+│   ├── login.php              # POST: Authenticate user and issue session + Bearer token
+│   ├── logout.php             # POST: Revoke Bearer token and destroy session
+│   ├── mahasiswa.php          # GET: List or search students (auth required)
+│   ├── insert.php             # POST: Create student with optional multipart photo (auth required)
+│   ├── update.php             # POST: Update student by id/NIM + photo replace/remove (auth required)
+│   ├── delete.php             # POST: Delete student and remove uploaded photo (auth required)
+│   ├── index.php              # Academic Light/Dark Web Admin Panel (CSRF + XSS-safe)
+│   └── uploads/.htaccess      # Disables PHP/script execution inside uploads/
+├── endpoint-test/
+│   └── test_api.py            # Deterministic Python API CRUD & security integration tests
+├── database.sql               # MySQL 8 schema + bcrypt-seeded development admin user
+├── Dockerfile                 # PHP 8.2 Apache image (PDO MySQL/SQLite + GD + hardened config)
+├── docker-compose.yml         # 1-command local PHP 8.2 + MySQL 8 stack
+└── .github/workflows/ci.yml   # GitHub Actions CI (Android build/test/lint + PHP API tests)
+```
+
+## Quick Start
+
+### 1. Android App (Offline Demo or Self-Hosted Server)
+
+Requirements: JDK 17 and Android SDK 35.
+
+```bash
+cd android
+./gradlew testDebugUnitTest lintDebug assembleDebug
+```
+
+- Install `android/app/build/outputs/apk/debug/app-debug.apk` on an Android 7.0+ (API 24+) device or emulator.
+- On launch, tap **Enter Offline Demo** to test full CRUD, search, major filtering, Light/Dark mode, and photo picking immediately.
+- To connect to your own backend, switch to **PHP Server**, tap **Configure Server**, enter your URL (default `http://10.0.2.2:8080/` for Android Emulator talking to local Docker/PHP), and sign in (default local dev credentials: `admin` / `admin123`).
+
+### 2. Run the PHP Web Service Locally
+
+#### Option A: Docker Compose (PHP 8.2 + MySQL 8)
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Open `http://127.0.0.1:8080/` in your browser for the Web Admin Panel, or connect the Android Emulator to `http://10.0.2.2:8080/`.
+
+#### Option B: Zero-Config PHP Built-in Server (SQLite)
+
+```bash
+DB_DRIVER=sqlite php -S 127.0.0.1:8080 -t php-code
+```
+
+#### Option C: Traditional PHP + MySQL Hosting
+
+1. Create a MySQL database and import `database.sql`.
+2. Copy `php-code/config.example.php` to `php-code/config.local.php` (never commit `config.local.php`) and fill in your credentials, or configure `DB_HOST`, `DB_USER`, `DB_PASS`, and `DB_NAME` environment variables.
+3. Upload `php-code/` to your web root and ensure `uploads/` is writable while `.htaccess` is respected.
+4. Change the default `admin` password immediately in production.
+
+### 3. Run Backend Integration Tests
+
+With the local PHP server running on `http://127.0.0.1:8080`:
+
+```bash
+BASE_URL=http://127.0.0.1:8080 python -m unittest discover -s endpoint-test -v
+```
+
+## REST API Reference
+
+All CRUD endpoints require either an `Authorization: Bearer <token>` header (from `POST /login.php`) or an authenticated session cookie plus `X-CSRF-Token` header on `POST` requests.
+
+| Endpoint | Method | Auth | Description |
+|---|---|---|---|
+| `/login.php` | `POST` | Public | `username`, `password` -> returns Bearer `token`, `csrf`, and `user` |
+| `/logout.php` | `POST` | Bearer / Session+CSRF | Revokes active Bearer token and destroys session |
+| `/mahasiswa.php` | `GET` | Required | Lists students (`?cari=` search, `?jurusan=` exact filter) |
+| `/insert.php` | `POST` | Required | Multipart/form fields `NIM`, `Nama`, `Jurusan`, `Alamat`, optional `foto` |
+| `/update.php` | `POST` | Required | Updates by `id` (or `NIM`), optional `foto` or `remove_foto=1` |
+| `/delete.php` | `POST` | Required | Deletes by `id` (or `NIM`) and cleans up stored photo |
+
+## Team Members (Original Academic Project)
+
 - Alfond Manuel Joseph
 - Benedict Michael Pepper
 - Ivan Lie Nagasena
 - Rivian Naufal Dzakki Pradana
 - Steven Surya Putra
 
----
+## License
 
-## 🚀 Project Structure
-
-```
-webservice-app/
-├── php-code/              # PHP Web Service & Web Panel
-│   ├── koneksi.php        # MySQL Database connection configuration
-│   ├── mahasiswa.php      # GET: Retrieve data / search student
-│   ├── insert.php         # POST: Create a new student (supports photo upload)
-│   ├── update.php         # POST: Update student details (by id/NIM)
-│   ├── delete.php         # POST: Delete student (by id/NIM)
-│   ├── login.php          # POST: User login endpoint
-│   ├── logout.php         # Destroys login session
-│   └── index.php          # Administration web panel dashboard
-│
-├── source-code/           # Copy of Android Studio Project Files
-│   ├── java/              # Java source code classes
-│   ├── layout/            # XML Layouts for activities and items
-│   ├── drawable/          # Vector drawables and style configurations
-│   └── config/            # AndroidManifest and Gradle configurations
-│
-├── endpoint-test/         # Automated Endpoint Test Scripts
-│   └── test_endpoints.py  # Python automated test script (Playwright)
-│
-├── database.sql           # Database schema SQL script
-└── README.md              # Project documentation
-```
-
----
-
-## 🛠️ Environment Requirements
-
-### 1. Database & Hosting
-- Web Server with PHP 7.4+ and MySQL support (ByetHost recommended).
-- MySQL database with `data` and `users` tables (can be imported from `database.sql`).
-
-### 2. Android App
-- Android Studio Koala or newer.
-- Minimum SDK: API 24 (Android 7.0).
-- Programming Language: Java.
-
-### 3. Testing (Python)
-- Python 3.7+
-- Playwright (required to bypass ByetHost/InfinityFree security bot-challenge).
-
----
-
-## 📦 Setup & Usage Guide
-
-### 1. Backend Setup
-1. Log in to your hosting cPanel and create a new database under **MySQL Databases**.
-2. Open **phpMyAdmin**, select your newly created database, and import the `database.sql` script.
-3. Open `php-code/koneksi.php` and configure your database credentials:
-   ```php
-   $host = "your_mysql_host";
-   $user = "your_mysql_user";
-   $pass = "your_mysql_password";
-   $db   = "your_mysql_database_name";
-   ```
-4. Upload all files from the `php-code/` directory to the document root of your hosting provider (typically `htdocs/` or `public_html/`).
-
-### 2. Run / Build Android App
-1. Open your Android Studio project in Android Studio (the main project directory, not the `source-code` copy folder).
-2. Ensure the base URL in `network/RetrofitClient.java` points to your backend URL:
-   ```java
-   private static final String BASE_URL = "https://your-domain.byethost11.com/";
-   ```
-3. Run **Sync Project with Gradle Files**.
-4. Run the application on an emulator or a physical Android device.
-5. Default login credentials:
-   - **Username:** `admin`
-   - **Password:** `admin123`
-
-### 3. Running Endpoint Tests
-Run the automated test suite using Playwright to complete the ByetHost JavaScript security challenge:
-```bash
-pip install playwright requests
-playwright install chromium
-cd endpoint-test
-python test_endpoints.py
-```
-
----
-
-## 🌟 Key Features
-1. **Student CRUD:** Support creating, reading, updating, and deleting student data.
-2. **Headless Security Bot-Bypass:** Integrated `BotBypassHelper` in Android using a headless WebView to bypass the ByetHost AES security verification for Retrofit calls.
-3. **User Authentication:** Login gate to prevent unauthorized access.
-4. **Swipe-to-Refresh & Search:** Real-time client-side student search and smooth pull-to-refresh actions.
-5. **Web Administration Dashboard:** Responsive admin web interface to manage student data directly from desktop browsers.
+MIT License. See [LICENSE](LICENSE).

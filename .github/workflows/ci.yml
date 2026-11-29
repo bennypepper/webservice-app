@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "audit/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android Build, Test & Lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Run unit tests, Android Lint, and APK builds
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon
+
+  php-backend:
+    name: PHP Lint & API Security Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: pdo_sqlite, gd, fileinfo, mbstring
+
+      - name: Check PHP syntax
+        run: |
+          for file in php-code/*.php; do
+            php -l "$file"
+          done
+
+      - name: Run API CRUD & Security Integration Tests
+        run: |
+          rm -f /tmp/ci_webservice.sqlite
+          DB_DRIVER=sqlite SQLITE_PATH=/tmp/ci_webservice.sqlite php -S 127.0.0.1:8080 -t php-code >/tmp/php_server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -s -o /dev/null http://127.0.0.1:8080/index.php; then
+              break
+            fi
+            sleep 0.5
+          done
+          BASE_URL=http://127.0.0.1:8080 python3 -m unittest discover -s endpoint-test -v

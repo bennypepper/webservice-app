@@ -1,43 +1,55 @@
 # IDEs and editors
 .idea/
 .vscode/
+*.iml
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.swp
+
+# Android & Gradle
 .gradle/
+android/.gradle/
 build/
+android/build/
+android/app/build/
+android/.cxx/
 local.properties
+android/local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.jks
+*.keystore
+captures/
 
-# OS files
-Thumbs.db
-.DS_Store
-desktop.ini
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+php-code/config.local.php
 
-# Python files
+# PHP runtime data & user uploads
+php-code/uploads/*
+!php-code/uploads/.gitkeep
+!php-code/uploads/.htaccess
+php-code/data/
+*.sqlite
+*.sqlite3
+sqlite.db
+*.log
+
+# Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
 .pytest_cache/
 .venv/
 venv/
 env/
 
-# Logs and databases
-*.log
-sqlite.db
-
-# PHP upload folders (ignore actual uploaded files, keep folder if wanted)
-php-code/uploads/*
-!php-code/uploads/.gitkeep
-
-# UAS Web Service Docs (PRD, Spec, Assignment details)
-PRD_Android_CRUD_Mahasiswa.md
-UAS Web Service 2026.md
-UAS Web Service 2026.pdf
-UAS Web Service 2026_SPEC.md
-
-# Compiled Android packages
-*.apk
+# OS files
+Thumbs.db
+.DS_Store
+desktop.ini
