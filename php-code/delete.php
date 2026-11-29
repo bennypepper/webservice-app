@@ -1,22 +1,55 @@
 <?php
-header('Content-Type: application/json');
-include 'koneksi.php';
+declare(strict_types=1);
 
-$id = $_POST['id'] ?? '';
-$nim = $_POST['NIM'] ?? '';
+require_once __DIR__ . '/bootstrap.php';
 
-if (!empty($id)) {
-    $query = "DELETE FROM data WHERE id='$id'";
-} elseif (!empty($nim)) {
-    $query = "DELETE FROM data WHERE NIM='$nim'";
-} else {
-    echo json_encode(["status" => "gagal", "pesan" => "Parameter id atau NIM diperlukan"]);
-    exit();
+require_method('POST');
+$pdo = get_db();
+require_auth($pdo, true);
+
+$id  = trim((string) ($_POST['id'] ?? ''));
+$nim = trim((string) ($_POST['NIM'] ?? ''));
+
+if ($id === '' && $nim === '') {
+    send_json([
+        'status' => 'gagal',
+        'pesan'  => 'Parameter id atau NIM diperlukan.',
+    ], 422);
 }
 
-if (mysqli_query($koneksi, $query)) {
-    echo json_encode(["status" => "sukses", "pesan" => "Data berhasil dihapus"]);
+if ($id !== '') {
+    if (ctype_digit($id) === false) {
+        send_json(['status' => 'gagal', 'pesan' => 'Parameter id tidak valid.'], 422);
+    }
+    $findStmt = $pdo->prepare('SELECT id, foto FROM data WHERE id = :id LIMIT 1');
+    $findStmt->execute([':id' => (int) $id]);
 } else {
-    echo json_encode(["status" => "gagal", "pesan" => "Error: " . mysqli_error($koneksi)]);
+    $findStmt = $pdo->prepare('SELECT id, foto FROM data WHERE NIM = :nim LIMIT 1');
+    $findStmt->execute([':nim' => $nim]);
 }
-?>
+
+$existing = $findStmt->fetch();
+if ($existing === false) {
+    send_json([
+        'status' => 'gagal',
+        'pesan'  => 'Data mahasiswa tidak ditemukan.',
+    ], 404);
+}
+
+try {
+    $delStmt = $pdo->prepare('DELETE FROM data WHERE id = :id');
+    $delStmt->execute([':id' => (int) $existing['id']]);
+
+    delete_photo_file((string) ($existing['foto'] ?? ''));
+
+    send_json([
+        'status' => 'sukses',
+        'pesan'  => 'Data berhasil dihapus.',
+    ], 200);
+} catch (PDOException $e) {
+    error_log('Delete student error: ' . $e->getMessage());
+    send_json([
+        'status' => 'gagal',
+        'pesan'  => 'Gagal menghapus data mahasiswa.',
+    ], 500);
+}

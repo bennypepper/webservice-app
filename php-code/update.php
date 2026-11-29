@@ -1,59 +1,110 @@
 <?php
-header('Content-Type: application/json');
-include 'koneksi.php';
+declare(strict_types=1);
 
-$id      = $_POST['id']      ?? '';
-$nim     = $_POST['NIM']     ?? '';
-$nama    = $_POST['Nama']    ?? '';
-$jurusan = $_POST['Jurusan'] ?? '';
-$alamat  = $_POST['Alamat']  ?? '';
-$fotoClause = '';
+require_once __DIR__ . '/bootstrap.php';
 
-// Handle optional photo update
-if (isset($_FILES['foto']) && $_FILES['foto']['error'] == 0) {
-    $allowed = ['image/jpeg', 'image/png', 'image/webp'];
-    $mime    = mime_content_type($_FILES['foto']['tmp_name']);
+require_method('POST');
+$pdo = get_db();
+require_auth($pdo, true);
 
-    if (!in_array($mime, $allowed)) {
-        echo json_encode(["status" => "gagal", "pesan" => "Tipe file tidak diizinkan. Gunakan JPG, PNG, atau WEBP."]);
-        exit();
-    }
+$id          = trim((string) ($_POST['id'] ?? ''));
+$originalNim = trim((string) ($_POST['original_nim'] ?? ($_POST['NIM'] ?? '')));
 
-    $uploadDir = __DIR__ . '/uploads/';
-    if (!is_dir($uploadDir)) {
-        mkdir($uploadDir, 0755, true);
-    }
-
-    $ext  = pathinfo($_FILES['foto']['name'], PATHINFO_EXTENSION);
-    $foto = time() . '_' . uniqid() . '.' . strtolower($ext);
-
-    if (!move_uploaded_file($_FILES['foto']['tmp_name'], $uploadDir . $foto)) {
-        echo json_encode(["status" => "gagal", "pesan" => "Gagal menyimpan file foto."]);
-        exit();
-    }
-
-    $foto = mysqli_real_escape_string($koneksi, $foto);
-    $fotoClause = ", foto='$foto'";
+if ($id === '' && $originalNim === '') {
+    send_json([
+        'status' => 'gagal',
+        'pesan'  => 'Parameter id atau NIM diperlukan.',
+    ], 422);
 }
 
-$id      = mysqli_real_escape_string($koneksi, $id);
-$nim     = mysqli_real_escape_string($koneksi, $nim);
-$nama    = mysqli_real_escape_string($koneksi, $nama);
-$jurusan = mysqli_real_escape_string($koneksi, $jurusan);
-$alamat  = mysqli_real_escape_string($koneksi, $alamat);
+[$data, $errors] = validate_student_input($_POST);
+if ($errors !== []) {
+    send_json([
+        'status' => 'gagal',
+        'pesan'  => implode(' ', $errors),
+    ], 422);
+}
 
-if (!empty($id)) {
-    $query = "UPDATE data SET NIM='$nim', Nama='$nama', Jurusan='$jurusan', Alamat='$alamat'$fotoClause WHERE id='$id'";
-} elseif (!empty($nim)) {
-    $query = "UPDATE data SET Nama='$nama', Jurusan='$jurusan', Alamat='$alamat'$fotoClause WHERE NIM='$nim'";
+if ($id !== '') {
+    if (ctype_digit($id) === false) {
+        send_json(['status' => 'gagal', 'pesan' => 'Parameter id tidak valid.'], 422);
+    }
+    $findStmt = $pdo->prepare('SELECT id, NIM, foto FROM data WHERE id = :id LIMIT 1');
+    $findStmt->execute([':id' => (int) $id]);
 } else {
-    echo json_encode(["status" => "gagal", "pesan" => "Parameter id atau NIM diperlukan"]);
-    exit();
+    $findStmt = $pdo->prepare('SELECT id, NIM, foto FROM data WHERE NIM = :nim LIMIT 1');
+    $findStmt->execute([':nim' => $originalNim]);
 }
 
-if (mysqli_query($koneksi, $query)) {
-    echo json_encode(["status" => "sukses", "pesan" => "Data berhasil diupdate"]);
-} else {
-    echo json_encode(["status" => "gagal", "pesan" => "Error: " . mysqli_error($koneksi)]);
+$existing = $findStmt->fetch();
+if ($existing === false) {
+    send_json([
+        'status' => 'gagal',
+        'pesan'  => 'Data mahasiswa tidak ditemukan.',
+    ], 404);
 }
-?>
+
+$oldFoto    = (string) ($existing['foto'] ?? '');
+$newFoto    = null;
+$removeFoto = in_array(strtolower(trim((string) ($_POST['remove_foto'] ?? ''))), ['1', 'true', 'yes'], true);
+
+if (isset($_FILES['foto']) && (int) ($_FILES['foto']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+    $newFoto = handle_photo_upload($_FILES['foto']);
+}
+
+$finalFoto = $oldFoto;
+if ($newFoto !== null) {
+    $finalFoto = $newFoto;
+} elseif ($removeFoto) {
+    $finalFoto = '';
+}
+
+try {
+    $updateStmt = $pdo->prepare('
+        UPDATE data
+        SET NIM = :nim, Nama = :nama, Jurusan = :jurusan, Alamat = :alamat, foto = :foto
+        WHERE id = :id
+    ');
+    $updateStmt->execute([
+        ':nim'     => $data['NIM'],
+        ':nama'    => $data['Nama'],
+        ':jurusan' => $data['Jurusan'],
+        ':alamat'  => $data['Alamat'],
+        ':foto'    => $finalFoto,
+        ':id'      => (int) $existing['id'],
+    ]);
+
+    if (($newFoto !== null || $removeFoto) && $oldFoto !== '' && $oldFoto !== $finalFoto) {
+        delete_photo_file($oldFoto);
+    }
+
+    send_json([
+        'status' => 'sukses',
+        'pesan'  => 'Data berhasil diupdate.',
+        'data'   => [
+            'id'      => (string) $existing['id'],
+            'NIM'     => $data['NIM'],
+            'Nama'    => $data['Nama'],
+            'Jurusan' => $data['Jurusan'],
+            'Alamat'  => $data['Alamat'],
+            'foto'    => $finalFoto,
+        ],
+    ], 200);
+} catch (PDOException $e) {
+    if ($newFoto !== null) {
+        delete_photo_file($newFoto);
+    }
+
+    if (is_duplicate_key_error($e)) {
+        send_json([
+            'status' => 'gagal',
+            'pesan'  => 'NIM sudah digunakan oleh mahasiswa lain.',
+        ], 409);
+    }
+
+    error_log('Update student error: ' . $e->getMessage());
+    send_json([
+        'status' => 'gagal',
+        'pesan'  => 'Gagal memperbarui data mahasiswa.',
+    ], 500);
+}

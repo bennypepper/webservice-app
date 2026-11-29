@@ -1,50 +1,65 @@
 <?php
-header('Content-Type: application/json');
-include 'koneksi.php';
+declare(strict_types=1);
 
-$nim     = $_POST['NIM']     ?? '';
-$nama    = $_POST['Nama']    ?? '';
-$jurusan = $_POST['Jurusan'] ?? '';
-$alamat  = $_POST['Alamat']  ?? '';
-$foto    = '';
+require_once __DIR__ . '/bootstrap.php';
 
-if (isset($_FILES['foto']) && $_FILES['foto']['error'] == 0) {
-    // Validate MIME type
-    $allowed = ['image/jpeg', 'image/png', 'image/webp'];
-    $mime    = mime_content_type($_FILES['foto']['tmp_name']);
+require_method('POST');
+$pdo = get_db();
+require_auth($pdo, true);
 
-    if (!in_array($mime, $allowed)) {
-        echo json_encode(["status" => "gagal", "pesan" => "Tipe file tidak diizinkan. Gunakan JPG, PNG, atau WEBP."]);
-        exit();
-    }
-
-    // Auto-create uploads/ folder if it doesn't exist
-    $uploadDir = __DIR__ . '/uploads/';
-    if (!is_dir($uploadDir)) {
-        mkdir($uploadDir, 0755, true);
-    }
-
-    $ext  = pathinfo($_FILES['foto']['name'], PATHINFO_EXTENSION);
-    $foto = time() . '_' . uniqid() . '.' . strtolower($ext);
-
-    if (!move_uploaded_file($_FILES['foto']['tmp_name'], $uploadDir . $foto)) {
-        echo json_encode(["status" => "gagal", "pesan" => "Gagal menyimpan file foto."]);
-        exit();
-    }
+[$data, $errors] = validate_student_input($_POST);
+if ($errors !== []) {
+    send_json([
+        'status' => 'gagal',
+        'pesan'  => implode(' ', $errors),
+    ], 422);
 }
 
-$nim     = mysqli_real_escape_string($koneksi, $nim);
-$nama    = mysqli_real_escape_string($koneksi, $nama);
-$jurusan = mysqli_real_escape_string($koneksi, $jurusan);
-$alamat  = mysqli_real_escape_string($koneksi, $alamat);
-$foto    = mysqli_real_escape_string($koneksi, $foto);
-
-$query = "INSERT INTO data (NIM, Nama, Jurusan, Alamat, foto)
-          VALUES ('$nim', '$nama', '$jurusan', '$alamat', '$foto')";
-
-if (mysqli_query($koneksi, $query)) {
-    echo json_encode(["status" => "sukses", "pesan" => "Data berhasil ditambah"]);
-} else {
-    echo json_encode(["status" => "gagal", "pesan" => "Gagal: " . mysqli_error($koneksi)]);
+$foto = '';
+if (isset($_FILES['foto']) && (int) ($_FILES['foto']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+    $foto = handle_photo_upload($_FILES['foto']);
 }
-?>
+
+try {
+    $stmt = $pdo->prepare('
+        INSERT INTO data (NIM, Nama, Jurusan, Alamat, foto)
+        VALUES (:nim, :nama, :jurusan, :alamat, :foto)
+    ');
+    $stmt->execute([
+        ':nim'     => $data['NIM'],
+        ':nama'    => $data['Nama'],
+        ':jurusan' => $data['Jurusan'],
+        ':alamat'  => $data['Alamat'],
+        ':foto'    => $foto,
+    ]);
+
+    $insertedId = (string) $pdo->lastInsertId();
+    send_json([
+        'status' => 'sukses',
+        'pesan'  => 'Data berhasil ditambah.',
+        'data'   => [
+            'id'      => $insertedId,
+            'NIM'     => $data['NIM'],
+            'Nama'    => $data['Nama'],
+            'Jurusan' => $data['Jurusan'],
+            'Alamat'  => $data['Alamat'],
+            'foto'    => $foto,
+        ],
+    ], 201);
+} catch (PDOException $e) {
+    // Roll back uploaded file on DB failure so no orphans remain on disk.
+    delete_photo_file($foto);
+
+    if (is_duplicate_key_error($e)) {
+        send_json([
+            'status' => 'gagal',
+            'pesan'  => 'NIM sudah terdaftar.',
+        ], 409);
+    }
+
+    error_log('Insert student error: ' . $e->getMessage());
+    send_json([
+        'status' => 'gagal',
+        'pesan'  => 'Gagal menyimpan data mahasiswa.',
+    ], 500);
+}

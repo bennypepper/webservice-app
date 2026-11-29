@@ -1,30 +1,41 @@
--- IMPORTANT: Do not run CREATE DATABASE on free hosting like ByetHost/InfinityFree.
--- Create the database via the ByetHost Control Panel (cPanel) instead, select it in phpMyAdmin, and then run the SQL below.
+-- Schema for Student CRUD PHP Web Service (MySQL 8 / MariaDB 10.6+)
+-- Import this file into your target database (e.g. `webservice_mahasiswa`).
 
--- CREATE DATABASE IF NOT EXISTS `REDACTED_DB_NAME`;
--- USE `REDACTED_DB_NAME`;
-
--- Table structure for table `data` (Mahasiswa)
 CREATE TABLE IF NOT EXISTS `data` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `NIM` varchar(15) NOT NULL,
-  `Nama` varchar(100) NOT NULL,
-  `Jurusan` varchar(100) NOT NULL,
-  `Alamat` text NOT NULL,
-  `foto` varchar(255) DEFAULT '',
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `NIM` VARCHAR(15) NOT NULL,
+  `Nama` VARCHAR(100) NOT NULL,
+  `Jurusan` VARCHAR(100) NOT NULL,
+  `Alamat` TEXT NOT NULL,
+  `foto` VARCHAR(255) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `NIM` (`NIM`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  UNIQUE KEY `uniq_nim` (`NIM`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Table structure for table `users` (User Login)
 CREATE TABLE IF NOT EXISTS `users` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `username` varchar(50) NOT NULL,
-  `password` varchar(255) NOT NULL,
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `username` VARCHAR(50) NOT NULL,
+  `password` VARCHAR(255) NOT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `username` (`username`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  UNIQUE KEY `uniq_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Dumping data for table `users` (Credentials: admin / admin123)
-INSERT INTO `users` (`username`, `password`) VALUES ('admin', 'admin123')
+CREATE TABLE IF NOT EXISTS `auth_tokens` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `user_id` INT(11) NOT NULL,
+  `token_hash` CHAR(64) NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_token_hash` (`token_hash`),
+  KEY `idx_user_expires` (`user_id`, `expires_at`),
+  CONSTRAINT `fk_auth_tokens_user`
+    FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Default development admin account: username `admin`, password `admin123` (bcrypt).
+-- Change this password immediately in any non-local deployment.
+INSERT INTO `users` (`username`, `password`)
+VALUES ('admin', '$2b$10$X1QnHjjP8GKbwRVWyt1qtu/t5ywU2xrni.Odm.oxG.u0pI5g.rVAG')
 ON DUPLICATE KEY UPDATE `password` = VALUES(`password`);
