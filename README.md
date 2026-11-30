@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="docs/screenshots/records-light.png" alt="Student Registry directory (Light)" width="260" />
+  <img src="docs/screenshots/records-dark.png" alt="Student Registry directory (Dark)" width="260" />
+  <img src="docs/screenshots/editor.png" alt="Student Registry add record form" width="260" />
+</p>
+
 # Student Registry (Android CRUD + PHP Web Service)
 
 An Android native Kotlin MVVM student directory application paired with a hardened PHP 8.2 + MySQL/SQLite REST Web Service and Admin Web Panel, originally built for the Web Service Final Project (Informatics, Ma Chung University) and modernized to `v2.0.0`.
